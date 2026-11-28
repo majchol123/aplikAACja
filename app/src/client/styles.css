@@ -194,38 +194,6 @@ html[data-state='anon'] .landing-reveal {
   --size: 20cqmin;
   --min: 16px;
 }
-/* Wide cells (phones in landscape): symbol on the left, label beside it. */
-@container (min-aspect-ratio: 19 / 10) {
-  .tile {
-    flex-direction: row;
-    justify-content: center;
-    gap: 6cqh;
-  }
-  .tile-img {
-    width: auto;
-    max-width: 50%;
-    height: 100%;
-    flex: 0 1 auto;
-    aspect-ratio: 1;
-  }
-  .tile-label {
-    /* Beside the symbol (as wide as the tile is high) and the gap. */
-    --inner: calc(100cqw - 106cqh - var(--reserve, 0px));
-    text-align: left;
-  }
-  .tile-label-s {
-    --size: 20cqh;
-  }
-  .tile-label-m {
-    --size: 26cqh;
-  }
-  .tile-label-l {
-    --size: 32cqh;
-  }
-  .tile-label-xl {
-    --size: 38cqh;
-  }
-}
 .tile-badge {
   position: absolute;
   top: 3cqmin;
@@ -358,37 +326,20 @@ html[data-state='anon'] .landing-reveal {
   width: 60%;
   height: 60%;
 }
-/* Wide cells (symbol beside the label): the button gets its own space at the right end. */
-@container (min-aspect-ratio: 19 / 10) {
-  .edit-open {
-    top: 50%;
-    right: 3cqmin;
-    left: auto;
-    transform: translateY(-50%);
-  }
-  .edit-tile:has(.edit-open) {
-    --reserve: calc(max(36px, 22cqmin) + 6cqmin);
-  }
-  .edit-tile:has(.edit-open) .tile {
-    padding-right: var(--reserve);
-  }
-}
 /*
  * Label above the picture: the corner marks (folder, "ukryty", the open button of edit mode)
  * go to the bottom corners, over the picture as they were over its top, so they never cover
- * the label. Wide cells have the label beside the picture: the marks keep their places.
+ * the label.
  */
-@container not (min-aspect-ratio: 19 / 10) {
-  .tile[data-label='top'] .tile-badge,
-  .tile[data-label='top'] ~ .tile-hidden-badge,
-  .tile[data-label='top'] ~ .edit-open {
-    top: auto;
-    bottom: 3cqmin;
-  }
-  .tile-folder[data-label='top'] {
-    border-top-right-radius: 9cqmin;
-    border-bottom-right-radius: 2cqmin;
-  }
+.tile[data-label='top'] .tile-badge,
+.tile[data-label='top'] ~ .tile-hidden-badge,
+.tile[data-label='top'] ~ .edit-open {
+  top: auto;
+  bottom: 3cqmin;
+}
+.tile-folder[data-label='top'] {
+  border-top-right-radius: 9cqmin;
+  border-bottom-right-radius: 2cqmin;
 }
 
 /* Hidden tile in edit mode and previews: dimmed and marked; communication mode leaves its cell empty. */

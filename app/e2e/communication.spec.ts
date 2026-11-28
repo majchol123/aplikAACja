@@ -147,6 +147,36 @@ test('edit mode needs a 2-second hold; settings keep device and account values',
   await expect(current(page)).toHaveText('Pulpit');
 });
 
+test('wide tiles place their labels above or below the picture as configured', async ({ page }) => {
+  test.skip(test.info().project.name !== 'desktop', 'wide desktop viewport');
+  await page.setViewportSize({ width: 1920, height: 560 });
+  await starterBoard(page, 'Wyswietlanie etykiet');
+
+  const pictured = tile(page, 'chcę');
+  const label = pictured.locator('.tile-label');
+  const image = pictured.locator('.tile-img');
+  await expect(image).toBeVisible();
+  const cell = (await pictured.boundingBox())!;
+  expect(cell.width / cell.height).toBeGreaterThan(1.9);
+  const labelAbove = (await label.boundingBox())!;
+  const imageBelow = (await image.boundingBox())!;
+  expect(labelAbove.y + labelAbove.height).toBeLessThanOrEqual(imageBelow.y);
+
+  await holdEditLock(page);
+  await page.getByRole('button', { name: 'Ustawienia' }).click();
+  const place = page.getByLabel('Etykiety na kafelkach');
+  await place.selectOption('bottom');
+  await expect(place).toBeEnabled();
+  await page.getByRole('button', { name: 'Wróć do edycji' }).click();
+  await page.getByRole('button', { name: 'Gotowe' }).click();
+
+  await expect(pictured).toHaveAttribute('data-label', 'bottom');
+  await expect(image).toBeVisible();
+  const imageAbove = (await image.boundingBox())!;
+  const labelBelow = (await label.boundingBox())!;
+  expect(imageAbove.y + imageAbove.height).toBeLessThanOrEqual(labelBelow.y);
+});
+
 test('on a phone, upright and sideways, tiles keep their shape and whole-word labels', async ({
   page,
 }) => {
