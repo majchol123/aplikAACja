@@ -135,10 +135,10 @@ export function Communication({
 
   // G4: on this device tiles may show the form their word takes in the sentence now ("ty" →
   // "iść" shows "idziesz"); a tapped tile still brings its own label (activate).
-  const showAll = account.data?.showAllSymbols ?? true;
+  const showAll = account.data?.showAllSymbols ?? false;
   const onScreen = useMemo(() => {
     if (!board) return undefined;
-    const drawn = withAllSymbols(board, !showAll);
+    const drawn = showAll ? withAllSymbols(board) : board;
     if (!device.previewForms || !grammar.lexicon || grammar.level === 'off') return drawn;
     let changed = false;
     const tiles = drawn.tiles.map((tile) => {

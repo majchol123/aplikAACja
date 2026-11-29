@@ -30,8 +30,7 @@ const grid = (page: Page) => page.getByTestId('board-grid');
 const tile = (page: Page, label: string) => page.getByRole('button', { name: label, exact: true });
 
 /**
- * Home board 4×6 (rows × columns) with "a" at (0, 1), "b" at (0, 2) and "c" at (1, 1); its
- * first cell is "Wszystkie symbole".
+ * Home board 4×6 (rows × columns) with "a" at (0, 1), "b" at (0, 2) and "c" at (1, 1).
  */
 async function seed(page: Page): Promise<void> {
   const ok = await page.evaluate(async () => {

@@ -14,6 +14,7 @@ import {
   type VoicePreset,
 } from '@aplikaacja/shared';
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { ApiError } from '../api.ts';
 import { useFitGrid } from '../boards/layout.ts';
 import { useDeviceSettings } from '../device.ts';
 import { useAccountSettings, useUpdateAccountSettings } from './account.ts';
@@ -90,29 +91,38 @@ function useSpeechDraft() {
 function AccountToggle({
   pick,
   patch,
+  errorMessage,
   children,
 }: {
   pick: (s: Settings) => boolean;
   patch: (value: boolean) => SettingsPatch;
+  errorMessage?: (error: Error) => string;
   children: ReactNode;
 }) {
   const account = useAccountSettings();
   const update = useUpdateAccountSettings();
   const [pending, setPending] = useState<boolean | null>(null);
   return (
-    <label className="mt-3 flex items-center gap-3 text-slate-700">
-      <input
-        type="checkbox"
-        className="size-5 accent-brand-700"
-        disabled={!account.data || update.isPending}
-        checked={pending ?? (account.data ? pick(account.data) : pick(DEFAULT_SETTINGS))}
-        onChange={(e) => {
-          setPending(e.target.checked);
-          update.mutate(patch(e.target.checked), { onSettled: () => setPending(null) });
-        }}
-      />
-      {children}
-    </label>
+    <>
+      <label className="mt-3 flex items-center gap-3 text-slate-700">
+        <input
+          type="checkbox"
+          className="size-5 accent-brand-700"
+          disabled={!account.data || update.isPending}
+          checked={pending ?? (account.data ? pick(account.data) : pick(DEFAULT_SETTINGS))}
+          onChange={(e) => {
+            setPending(e.target.checked);
+            update.mutate(patch(e.target.checked), { onSettled: () => setPending(null) });
+          }}
+        />
+        {children}
+      </label>
+      {update.error && errorMessage && (
+        <p role="alert" className="mt-1 text-sm text-red-800">
+          {errorMessage(update.error)}
+        </p>
+      )}
+    </>
   );
 }
 
@@ -639,9 +649,16 @@ export function DevicePanel() {
           Etykiety wielkimi literami
         </AccountToggle>
         <LabelPlace />
-        <AccountToggle pick={(s) => s.showAllSymbols} patch={(v) => ({ showAllSymbols: v })}>
-          Folder „Wszystkie symbole” w pierwszym polu pulpitu: kategorie zestawów symboli, także dla
-          osób, które nie czytają (wyłączony zostawia to pole puste)
+        <AccountToggle
+          pick={(s) => s.showAllSymbols}
+          patch={(v) => ({ showAllSymbols: v })}
+          errorMessage={(error) =>
+            error instanceof ApiError && error.code === 'cell_occupied'
+              ? 'Zwolnij pierwsze pole pulpitu w trybie edycji, aby przypiąć folder.'
+              : 'Nie udało się zapisać ustawienia. Spróbuj ponownie.'
+          }
+        >
+          Przypnij folder „Wszystkie symbole” w pierwszym polu pulpitu
         </AccountToggle>
         <AccountToggle
           pick={(s) => s.showPhraseGenerator}

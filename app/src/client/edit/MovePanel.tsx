@@ -2,6 +2,7 @@ import type { Board, Tile } from '@aplikaacja/shared';
 import { useId, useMemo, useState } from 'react';
 import { ALL_SYMBOLS_ID } from '../boards/allSymbols.ts';
 import { boardOptions } from '../boards/BoardNav.tsx';
+import { useAccountSettings } from '../settings/account.ts';
 import { CellGrid, cellClass } from './CellGrid.tsx';
 import { ui } from './ui.ts';
 
@@ -39,6 +40,7 @@ export function MovePanel({
   onBack: () => void;
 }) {
   const id = useId();
+  const showAll = useAccountSettings().data?.showAllSymbols ?? false;
   const [targetId, setTargetId] = useState(from.id);
   const options = useMemo(
     () =>
@@ -70,7 +72,12 @@ export function MovePanel({
       <p id={`${id}-hint`} className="text-sm text-slate-600">
         Wybierz pole. Jeśli jest zajęte, kafelki zamienią się miejscami.
       </p>
-      <CellGrid board={target} label={`Pola tablicy ${target.name}`} describedBy={`${id}-hint`}>
+      <CellGrid
+        board={target}
+        showAll={showAll}
+        label={`Pola tablicy ${target.name}`}
+        describedBy={`${id}-hint`}
+      >
         {({ row, col }, where, other) => {
           const here = other?.id === tile.id;
           const fixed = other?.id === ALL_SYMBOLS_ID;

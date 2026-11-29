@@ -227,10 +227,6 @@ describe('board tree', () => {
     expect((await post({ row: 2, col: 0, label: 'tata' })).body).toEqual({
       error: 'out_of_bounds',
     });
-    // The home board's first cell is the app's "Wszystkie symbole".
-    expect((await post({ row: 0, col: 0, label: 'tata' })).body).toEqual({
-      error: 'cell_occupied',
-    });
     for (const bad of [
       { row: 0, col: 0, label: '' },
       { row: 0, col: 0, label: '   ' },
@@ -257,6 +253,57 @@ describe('board tree', () => {
 
     const nothing = await api('PATCH', `/api/boards/${board.id}`, { rev: 3 });
     expect(nothing.status).toBe(400);
+  });
+
+  it('reserves the first home cell only when "Wszystkie symbole" is pinned', async () => {
+    const { api, user } = await setup();
+    expect((await api('GET', '/api/settings')).body).toMatchObject({ showAllSymbols: false });
+    const start = await home(api);
+    const { board, tile } = await addTile(api, start, { row: 0, col: 0, label: 'tak' });
+    expect(await integrity(user.id)).toEqual([]);
+
+    const settings = (showAllSymbols: boolean) => api('PATCH', '/api/settings', { showAllSymbols });
+    expect(
+      await api('PATCH', '/api/settings', { showAllSymbols: true, usageStats: false }),
+    ).toMatchObject({ status: 422, body: { error: 'cell_occupied' } });
+    expect((await api('GET', '/api/settings')).body).toMatchObject({
+      showAllSymbols: false,
+      usageStats: true,
+    });
+    expect(
+      await env.DB.prepare('SELECT usage_stats FROM users WHERE id = ?')
+        .bind(user.id)
+        .first('usage_stats'),
+    ).toBe(1);
+
+    const move = (rev: number, col: number) =>
+      api<BoardChanges>('POST', '/api/tiles/move', {
+        tileId: tile.id,
+        rev,
+        toBoardId: board.id,
+        row: 0,
+        col,
+      });
+    const moved = changed(await move(board.rev, 1), board.id);
+    expect(await settings(true)).toMatchObject({ status: 200, body: { showAllSymbols: true } });
+    expect(
+      await api('POST', `/api/boards/${board.id}/tiles`, {
+        rev: moved.rev,
+        row: 0,
+        col: 0,
+        kind: 'word',
+        label: 'nie',
+      }),
+    ).toMatchObject({ status: 422, body: { error: 'cell_occupied' } });
+    expect(await move(moved.rev, 0)).toMatchObject({
+      status: 422,
+      body: { error: 'cell_occupied' },
+    });
+
+    expect(await settings(false)).toMatchObject({ status: 200, body: { showAllSymbols: false } });
+    expect(changed(await move(moved.rev, 0), board.id).tiles).toEqual([
+      expect.objectContaining({ id: tile.id, row: 0, col: 0 }),
+    ]);
   });
 
   it('only accepts own photos that exist and extra symbols with the grant', async () => {
@@ -355,15 +402,6 @@ describe('board tree', () => {
       col: 1,
     });
     expect(changed(noop, start.id).rev).toBe(start.rev);
-    // The home board's first cell is the app's "Wszystkie symbole".
-    const reserved = await move({
-      tileId: a.tile.id,
-      rev: start.rev,
-      toBoardId: start.id,
-      row: 0,
-      col: 0,
-    });
-    expect(reserved.body).toEqual({ error: 'cell_occupied' });
 
     const swap = await move({
       tileId: a.tile.id,
@@ -474,8 +512,7 @@ describe('board tree', () => {
     for (let level = 1; level <= BOARD_LIMITS.maxDepth; level++) {
       const added = await addTile(api, parent, {
         row: 0,
-        // The home board's first cell is "Wszystkie symbole".
-        col: level === 1 ? 1 : 0,
+        col: 0,
         kind: 'folder',
         label: `L${level}`,
       });

@@ -79,11 +79,13 @@ test('Jedzenie → Śniadanie → chleb built from an empty board, then spoken (
   await startEditing(page, 'Edytor', 'Pusta tablica');
   await axe(page);
 
-  // The first cell is the app's "Wszystkie symbole".
-  await expect(
-    page.getByRole('button', { name: /^Dodaj kafelek: wiersz 1, kolumna 1$/ }),
-  ).toHaveCount(0);
-  await addTile(page, 'wiersz 1, kolumna 2', 'Jedzenie', { folder: true });
+  await addTile(page, 'wiersz 1, kolumna 1', 'Jedzenie', { folder: true });
+  await page.getByRole('button', { name: 'Ustawienia' }).click();
+  const pin = page.getByRole('checkbox', { name: /Przypnij folder „Wszystkie symbole”/ });
+  await pin.click();
+  await expect(page.getByRole('alert')).toContainText('Zwolnij pierwsze pole pulpitu');
+  await expect(pin).not.toBeChecked();
+  await page.getByRole('button', { name: 'Wróć do edycji' }).click();
   await page.getByRole('button', { name: 'Otwórz folder Jedzenie' }).click();
   await expect(current(page)).toHaveText('Jedzenie');
 
@@ -123,10 +125,8 @@ test('tiles are dragged, restyled, and the chosen variant of a word is remembere
 
   // Drop on a tile: the two swap places.
   await drag(page, editTile(page, 'ja'), editTile(page, 'ty'));
-  // The first cell is "Wszystkie symbole".
-  await expect(labels().nth(0)).toHaveText('Wszystkie symbole');
-  await expect(labels().nth(1)).toHaveText('ty');
-  await expect(labels().nth(2)).toHaveText('ja');
+  await expect(labels().nth(0)).toHaveText('ty');
+  await expect(labels().nth(1)).toHaveText('ja');
   // Drop on an empty cell: the tile moves there (the last cell of the 4 × 6 home is free).
   await drag(
     page,
@@ -164,9 +164,8 @@ test('tiles are dragged, restyled, and the chosen variant of a word is remembere
   // Everything above is stored on the server.
   await page.reload();
   const comm = page.getByTestId('board-grid').locator('.tile-label');
-  await expect(comm.nth(0)).toHaveText('Wszystkie symbole');
-  await expect(comm.nth(1)).toHaveText('ty');
-  await expect(comm.nth(2)).toHaveText('ja');
+  await expect(comm.nth(0)).toHaveText('ty');
+  await expect(comm.nth(1)).toHaveText('ja');
   await expect(page.getByRole('button', { name: 'nie', exact: true })).toHaveClass(/bg-red-200/);
 });
 
@@ -262,8 +261,7 @@ test('a hidden tile keeps its cell: out of communication mode and its search, di
   const grid = page.getByTestId('board-grid');
   const neighbour = grid.getByRole('button', { name: 'Picie, folder', exact: true });
   const before = await neighbour.boundingBox();
-  // 17 tiles and "Wszystkie symbole".
-  await expect(grid.getByRole('button')).toHaveCount(18);
+  await expect(grid.getByRole('button')).toHaveCount(17);
 
   await holdEditLock(page);
   await editTile(page, 'Jedzenie').click();
@@ -286,7 +284,7 @@ test('a hidden tile keeps its cell: out of communication mode and its search, di
 
   await page.getByRole('button', { name: 'Gotowe' }).click();
   await expect(grid.getByRole('button', { name: 'Jedzenie, folder' })).toHaveCount(0);
-  await expect(grid.getByRole('button')).toHaveCount(17);
+  await expect(grid.getByRole('button')).toHaveCount(16);
   expect(await neighbour.boundingBox()).toEqual(before);
   await page.getByRole('button', { name: 'Szukaj' }).click();
   const search = page.getByRole('dialog', { name: 'Szukaj' });

@@ -22,12 +22,11 @@ export const ALL_SYMBOLS_TILE: Tile = {
 
 /**
  * `board` with the folder in its reserved cell (home board only). A tile still there (a full
- * home board at the row limit, vault migration v10) keeps the cell; `hidden` marks the
- * folder switched off in the settings (edit mode shows it dimmed, communication mode not).
+ * home board at the row limit, vault migration v10) keeps the cell.
  */
-export function withAllSymbols(board: Board, hidden: boolean): Board {
+export function withAllSymbols(board: Board): Board {
   if (board.parentId !== null) return board;
   const { row, col } = RESERVED_HOME_CELL;
   if (board.tiles.some((t) => t.row === row && t.col === col)) return board;
-  return { ...board, tiles: [{ ...ALL_SYMBOLS_TILE, hidden }, ...board.tiles] };
+  return { ...board, tiles: [ALL_SYMBOLS_TILE, ...board.tiles] };
 }

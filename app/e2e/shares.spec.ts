@@ -113,18 +113,14 @@ test('a board is sent to another account, looked at and accepted there', async (
   const folderName = place.getByLabel('Nazwa folderu');
   await expect(folderName).toHaveValue('Udostępnione');
   await folderName.fill('Od terapeutki');
-  // The home board's first cell is "Wszystkie symbole".
   await expect(
-    place.getByRole('button', { name: 'Wiersz 1, kolumna 1: Wszystkie symbole (stałe pole)' }),
-  ).toBeDisabled();
-  await expect(
-    place.getByRole('button', { name: 'Wiersz 1, kolumna 2: tu będzie „Od terapeutki”' }),
+    place.getByRole('button', { name: 'Wiersz 1, kolumna 1: tu będzie „Od terapeutki”' }),
   ).toHaveAttribute('aria-pressed', 'true');
   await place.getByRole('button', { name: 'Wiersz 2, kolumna 2: puste' }).click();
   await expect(
     place.getByRole('button', { name: 'Wiersz 2, kolumna 2: tu będzie „Od terapeutki”' }),
   ).toHaveAttribute('aria-pressed', 'true');
-  await expect(place.getByRole('button', { name: 'Wiersz 1, kolumna 2: puste' })).toHaveAttribute(
+  await expect(place.getByRole('button', { name: 'Wiersz 1, kolumna 1: puste' })).toHaveAttribute(
     'aria-pressed',
     'false',
   );

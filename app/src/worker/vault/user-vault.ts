@@ -36,6 +36,7 @@ import {
 import type { AppEnv } from '../env.ts';
 import { dumpTables, sealFor } from '../lib/backup.ts';
 import type { CleanImage } from '../media/image.ts';
+import { setUsageStats } from '../routes/usage.ts';
 import { BoardStore, type BoardError } from './boards.ts';
 import { FavoriteStore } from './favorites.ts';
 import { HistoryStore } from './history.ts';
@@ -176,8 +177,25 @@ export class UserVault extends DurableObject<AppEnv> {
   }
 
   /** `patch` must already be validated with SettingsPatchSchema by the caller. */
-  updateSettings(patch: SettingsPatch): Settings | RateLimited {
-    if (!this.spendWrite()) return RATE_LIMITED;
+  updateSettings(
+    patch: SettingsPatch,
+    userId: string,
+  ): Promise<Settings | RateLimited | { error: 'cell_occupied' }> {
+    const apply = async () => {
+      if (!this.spendWrite()) return RATE_LIMITED;
+      if (patch.showAllSymbols && this.boards.homeCellTileId()) {
+        return { error: 'cell_occupied' } as const;
+      }
+      if (patch.usageStats !== undefined) {
+        await setUsageStats(this.env.DB, userId, patch.usageStats);
+      }
+      return this.saveSettings(patch);
+    };
+    // Keep the cell free between validating the pin and saving it, even across the D1 write.
+    return patch.usageStats !== undefined ? this.ctx.blockConcurrencyWhile(apply) : apply();
+  }
+
+  private saveSettings(patch: SettingsPatch): Settings {
     const sql = this.ctx.storage.sql;
     this.ctx.storage.transactionSync(() => {
       for (const [key, value] of Object.entries(patch)) {

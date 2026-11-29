@@ -13,6 +13,8 @@ import {
   type BoardPackage,
   type TemplateBoard,
   type Tile,
+  DEFAULT_SETTINGS,
+  RESERVED_HOME_CELL,
   isReservedCell,
   parseTileGrammar,
   subtreePackage,
@@ -104,9 +106,6 @@ function toTile(row: TileRow): Tile {
     grammar: parseTileGrammar(row.grammar),
   };
 }
-
-const reserved = (board: BoardRow, row: number, col: number) =>
-  isReservedCell({ parentId: board.parent_board_id }, { row, col });
 
 function toBoard(row: BoardRow, tiles: Tile[]): Board {
   return {
@@ -310,9 +309,33 @@ export class BoardStore {
     if (row >= board.rows || col >= board.cols) throw new Abort('out_of_bounds');
   }
 
-  /** The home board's first cell is the app's "Wszystkie symbole" (isReservedCell). */
+  homeCellTileId(): string | undefined {
+    const { row, col } = RESERVED_HOME_CELL;
+    return this.sql
+      .exec<{ id: string }>(
+        `SELECT t.id FROM tiles t JOIN boards b ON b.id = t.board_id
+        WHERE b.parent_board_id IS NULL AND t.row = ? AND t.col = ?`,
+        row,
+        col,
+      )
+      .toArray()[0]?.id;
+  }
+
+  private allSymbolsPinned(): boolean {
+    const setting = this.sql
+      .exec<{ value: string }>("SELECT value FROM settings WHERE key = 'showAllSymbols'")
+      .toArray()[0];
+    return setting ? JSON.parse(setting.value) === true : DEFAULT_SETTINGS.showAllSymbols;
+  }
+
+  private isReserved(board: BoardRow, row: number, col: number): boolean {
+    return (
+      isReservedCell({ parentId: board.parent_board_id }, { row, col }) && this.allSymbolsPinned()
+    );
+  }
+
   private assertNotReserved(board: BoardRow, row: number, col: number): void {
-    if (reserved(board, row, col)) throw new Abort('cell_occupied');
+    if (this.isReserved(board, row, col)) throw new Abort('cell_occupied');
   }
 
   private assertQuota(newBoards: number, newTiles: number): void {
@@ -724,7 +747,7 @@ export class BoardStore {
       for (let i = 0; i < board.rows * board.cols && !cell; i++) {
         const row = Math.floor(i / board.cols);
         const col = i % board.cols;
-        if (!taken.has(`${row},${col}`) && !reserved(board, row, col)) cell = { row, col };
+        if (!taken.has(`${row},${col}`) && !this.isReserved(board, row, col)) cell = { row, col };
       }
       if (!cell) throw new Abort('board_full');
       // The folder and the package's root board, then everything below it.
@@ -808,11 +831,9 @@ export class BoardStore {
     )) {
       problems.push(`tile ${r.id}: outside the grid`);
     }
-    for (const r of q<{ id: string }>(
-      `SELECT t.id FROM tiles t JOIN boards b ON b.id = t.board_id
-        WHERE b.parent_board_id IS NULL AND t.row = 0 AND t.col = 0`,
-    )) {
-      problems.push(`tile ${r.id}: in the home board's reserved first cell`);
+    const reservedTileId = this.allSymbolsPinned() ? this.homeCellTileId() : undefined;
+    if (reservedTileId) {
+      problems.push(`tile ${reservedTileId}: in the home board's reserved first cell`);
     }
     if (counts && counts.boards > 0) {
       try {

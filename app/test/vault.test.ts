@@ -348,7 +348,7 @@ describe('UserVault', () => {
   it('returns defaults, persists patches and survives invalid stored values', async () => {
     const stub = vaultFor(env, 'vault-settings');
     expect(await stub.getSettings()).toEqual(DEFAULT_SETTINGS);
-    expect(await stub.updateSettings({ returnToHome: false })).toEqual({
+    expect(await stub.updateSettings({ returnToHome: false }, 'vault-settings')).toEqual({
       ...DEFAULT_SETTINGS,
       returnToHome: false,
     });
@@ -362,7 +362,7 @@ describe('UserVault', () => {
 
   it('deleteAll wipes the vault', async () => {
     const stub = vaultFor(env, 'vault-delete');
-    await stub.updateSettings({ returnToHome: false });
+    await stub.updateSettings({ returnToHome: false }, 'vault-delete');
     await stub.deleteAll();
     await runInDurableObject(stub, (_i: UserVault, state) => {
       const n = state.storage.sql

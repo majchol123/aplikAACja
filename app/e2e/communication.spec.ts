@@ -42,8 +42,8 @@ async function starterBoard(page: Page, name: string): Promise<string> {
 
 test('a sentence built through a folder is spoken (PLAN F2)', async ({ page }) => {
   await starterBoard(page, 'Zdanie');
-  // PLAN §2.7: 9 words and 8 folders, the rest left for the parent; "Wszystkie symbole" first.
-  await expect(page.getByTestId('board-grid').getByRole('button')).toHaveCount(18);
+  // PLAN §2.7: 9 words and 8 folders, the rest left for the editor.
+  await expect(page.getByTestId('board-grid').getByRole('button')).toHaveCount(17);
   await expect(tile(page, 'chcę').locator('img')).toHaveAttribute(
     'src',
     '/sym/arasaac/p/5441.0000abcd.webp',
@@ -202,7 +202,7 @@ test('on a phone, upright and sideways, tiles keep their shape and whole-word la
         };
       }),
     );
-    expect(tiles).toHaveLength(18);
+    expect(tiles).toHaveLength(17);
     for (const t of tiles) {
       const where = `${t.label} at ${viewport.width}×${viewport.height}`;
       // The whole board fits the screen, tiles are neither strips nor towers.
@@ -365,7 +365,23 @@ test('"Wszystkie symbole" in the first cell opens the category folders like boar
   await starterBoard(page, 'Wszystkie symbole');
   const grid = page.getByTestId('board-grid');
   const all = tile(page, 'Wszystkie symbole, folder');
-  // The first cell of the home board, on by default, with its ARASAAC picture.
+  const pin = page.getByRole('checkbox', { name: /Przypnij folder „Wszystkie symbole”/ });
+  const firstCell = page.getByRole('button', { name: 'Dodaj kafelek: wiersz 1, kolumna 1' });
+  await expect(all).toHaveCount(0);
+  await holdEditLock(page);
+  await expect(firstCell).toBeEnabled();
+  await page.getByRole('button', { name: 'Ustawienia' }).click();
+  await expect(pin).not.toBeChecked();
+  await pin.check();
+  await expect(pin).toBeEnabled();
+  await page.getByRole('button', { name: 'Wróć do edycji' }).click();
+  await expect(
+    page.getByRole('button', { name: /^Wszystkie symbole: stałe pole pulpitu$/ }),
+  ).toBeVisible();
+  await expect(firstCell).toHaveCount(0);
+  await page.getByRole('button', { name: 'Gotowe' }).click();
+  await page.reload();
+  // The pinned folder persists, with its ARASAAC picture.
   await expect(grid.getByRole('button').first()).toHaveAccessibleName('Wszystkie symbole, folder');
   await expect(all.locator('img')).toHaveAttribute('src', '/sym/arasaac/p/15018.0000abcd.webp');
   await all.click();
@@ -389,18 +405,16 @@ test('"Wszystkie symbole" in the first cell opens the category folders like boar
   expect((await spoken(page)).at(-1)).toMatchObject({ text: 'jabłko' });
   await expect(current(page)).toHaveText('Pulpit');
 
-  // Switched off in the settings, the cell stays empty: nothing else moves.
+  // Unpinning frees the cell and keeps the other tiles in place.
   const ja = (await tile(page, 'ja').boundingBox())!;
-  const status = await page.evaluate(async () => {
-    const res = await fetch('/api/settings', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', 'X-Aplikaacja': '1' },
-      body: JSON.stringify({ showAllSymbols: false }),
-    });
-    return res.status;
-  });
-  expect(status).toBe(200);
-  await page.reload();
+  await holdEditLock(page);
+  await page.getByRole('button', { name: 'Ustawienia' }).click();
+  await expect(pin).toBeChecked();
+  await pin.uncheck();
+  await expect(pin).toBeEnabled();
+  await page.getByRole('button', { name: 'Wróć do edycji' }).click();
+  await expect(firstCell).toBeEnabled();
+  await page.getByRole('button', { name: 'Gotowe' }).click();
   await expect(tile(page, 'ja')).toBeVisible();
   await expect(all).toHaveCount(0);
   expect(await tile(page, 'ja').boundingBox()).toEqual(ja);

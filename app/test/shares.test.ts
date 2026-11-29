@@ -136,11 +136,10 @@ describe('sharing a board (PLAN §2.8)', () => {
     expect(accepted.status).toBe(200);
     const tree = (await recipient.api<BoardTree>('GET', '/api/boards')).body;
     const start = tree.boards.find((b) => b.id === own.id)!;
-    // The first free cell: the home board's first one is "Wszystkie symbole".
     expect(start.tiles).toEqual([
       expect.objectContaining({
         row: 0,
-        col: 1,
+        col: 0,
         kind: 'folder',
         label: 'Jedzenie',
         colorRole: 'noun',
@@ -241,7 +240,10 @@ describe('sharing: refusals and limits', () => {
   it('accepting needs a free cell, the current revision and room in the quotas', async () => {
     const { user, food } = await sender();
     const recipient = await account();
-    // Its first cell is "Wszystkie symbole", the second one is for a tile.
+    // Only the second cell is free with "Wszystkie symbole" pinned.
+    expect((await recipient.api('PATCH', '/api/settings', { showAllSymbols: true })).status).toBe(
+      200,
+    );
     const tiny = await home(recipient, 1, 2);
     await send(user, food.id, recipient.email);
     const [entry] = (await recipient.api<ShareLists>('GET', '/api/shares')).body.received;
@@ -279,6 +281,9 @@ describe('sharing: refusals and limits', () => {
     const { user, food } = await sender();
     const recipient = await account();
     const start = await home(recipient, 2, 3);
+    expect((await recipient.api('PATCH', '/api/settings', { showAllSymbols: true })).status).toBe(
+      200,
+    );
     await send(user, food.id, recipient.email);
     const [entry] = (await recipient.api<ShareLists>('GET', '/api/shares')).body.received;
     const accept = (rev: number, cell: unknown) =>

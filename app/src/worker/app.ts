@@ -351,11 +351,8 @@ export function createApp(overrides: Partial<AppDeps> = {}): Hono<AppContext> {
     if (patch.data.activeSets?.includes('extra') && !user.extraSet) {
       return c.json({ error: 'extra_set_not_enabled' }, 403);
     }
-    if (patch.data.usageStats !== undefined) {
-      await usage.setUsageStats(c.env.DB, user.userId, patch.data.usageStats);
-    }
-    const result = await vaultFor(c.env, user.userId).updateSettings(patch.data);
-    if ('error' in result) return c.json(result, 429);
+    const result = await vaultFor(c.env, user.userId).updateSettings(patch.data, user.userId);
+    if ('error' in result) return c.json(result, result.error === 'cell_occupied' ? 422 : 429);
     return c.json(result);
   });
 

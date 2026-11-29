@@ -273,7 +273,7 @@ export function EditMode({
       <EditGrid
         board={board}
         resolve={resolve}
-        showAll={account.data?.showAllSymbols ?? true}
+        showAll={account.data?.showAllSymbols ?? false}
         found={found}
         onAboutAll={() => {
           writes.dismiss();
@@ -313,9 +313,8 @@ export function EditMode({
           <p className="mt-3 text-slate-700">
             Ten folder ma stałe miejsce w pierwszym polu pulpitu. Otwiera wszystkie symbole
             aktywnych zestawów, podzielone na kategorie — także dla osób, które nie czytają.{' '}
-            {(account.data?.showAllSymbols ?? true)
-              ? 'Ukryjesz go w ustawieniach (sekcja „Tablice”); pole zostanie wtedy puste.'
-              : 'Jest teraz ukryty: pokażesz go w ustawieniach (sekcja „Tablice”).'}
+            Odepniesz go w ustawieniach (sekcja „Tablice”). W zwolnionym polu możesz dodać własny
+            kafelek.
           </p>
           <div className="mt-5 flex flex-wrap justify-end gap-3">
             <button type="button" className={ui.secondary} onClick={onSettings}>
@@ -384,7 +383,7 @@ function EditGrid({
 }: {
   board: Board;
   resolve: (symbol: Tile['symbol']) => string | null;
-  /** "Wszystkie symbole" is shown in communication mode (account setting). */
+  /** "Wszystkie symbole" is pinned to the home board (account setting). */
   showAll: boolean;
   /** Tile found with the search, shown with a ring. */
   found: string | null;
@@ -441,22 +440,17 @@ function EditGrid({
             const shown = toScreen(layout, { row, col });
             const where = `wiersz ${shown.row + 1}, kolumna ${shown.col + 1}`;
             const tile = at.get(`${row},${col}`);
-            if (!tile && isReservedCell(board, { row, col })) {
+            if (!tile && showAll && isReservedCell(board, { row, col })) {
               // Not a drop target: nothing can be placed in this cell.
               return (
                 <div key={`${board.id}:${row},${col}`} className="tile-cell" data-where={where}>
-                  <div className={`edit-tile ${showAll ? '' : 'tile-hidden'}`}>
+                  <div className="edit-tile">
                     <TileView
                       tile={ALL_SYMBOLS_TILE}
                       src={resolve(ALL_SYMBOLS_TILE.symbol)}
-                      ariaLabel={`${ALL_SYMBOLS_TILE.label}: stałe pole pulpitu${showAll ? '' : ' (ukryty)'}`}
+                      ariaLabel={`${ALL_SYMBOLS_TILE.label}: stałe pole pulpitu`}
                       onClick={onAboutAll}
                     />
-                    {!showAll && (
-                      <span className="tile-hidden-badge" aria-hidden="true">
-                        ukryty
-                      </span>
-                    )}
                   </div>
                 </div>
               );

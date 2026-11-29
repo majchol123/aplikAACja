@@ -13,18 +13,20 @@ import { useGridLayout } from '../boards/layout.ts';
 /**
  * The cells of a board as small buttons, laid out as the board looks on this screen
  * (grid.ts): where to move a tile, where to add a ready board. `where` names the cell as
- * seen ("Wiersz 1, kolumna 2"); `cell` is its stored place. The home board's first cell
- * comes with the folder "Wszystkie symbole" as its tile: nothing can go there.
+ * seen ("Wiersz 1, kolumna 2"); `cell` is its stored place. If pinned, "Wszystkie symbole"
+ * occupies the home board's first cell.
  */
 export function CellGrid({
   board,
   label,
   describedBy,
+  showAll,
   children,
 }: {
   board: Board;
   label: string;
   describedBy?: string;
+  showAll: boolean;
   children: (cell: Cell, where: string, tile: Tile | undefined) => ReactNode;
 }) {
   const layout = useGridLayout(board);
@@ -43,7 +45,7 @@ export function CellGrid({
         const where = `Wiersz ${shown.row + 1}, kolumna ${shown.col + 1}`;
         const tile =
           at.get(`${cell.row},${cell.col}`) ??
-          (isReservedCell(board, cell) ? ALL_SYMBOLS_TILE : undefined);
+          (showAll && isReservedCell(board, cell) ? ALL_SYMBOLS_TILE : undefined);
         return children(cell, where, tile);
       })}
     </div>

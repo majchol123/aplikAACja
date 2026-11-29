@@ -49,7 +49,7 @@ export const SettingsSchema = z
     labelPosition: z.enum(LABEL_POSITIONS),
     /**
      * The folder "Wszystkie symbole" in the first cell of the home board: the category
-     * folders of the active sets (F3). On by default; off leaves that cell empty.
+     * folders of the active sets (F3). Off by default; the cell is then editable.
      */
     showAllSymbols: z.boolean(),
     /**
@@ -92,7 +92,7 @@ export const DEFAULT_SETTINGS: Settings = {
   speech: { preset: 'woman', rate: 1, pitch: 1 },
   uppercaseLabels: false,
   labelPosition: 'top',
-  showAllSymbols: true,
+  showAllSymbols: false,
   showPhraseGenerator: true,
   grammar: 'full',
   speakerGender: null,

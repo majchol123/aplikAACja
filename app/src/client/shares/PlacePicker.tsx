@@ -12,6 +12,7 @@ import { useBoardTree } from '../boards/data.ts';
 import { CellGrid, cellClass } from '../edit/CellGrid.tsx';
 import { Dialog } from '../edit/Dialog.tsx';
 import { ui } from '../edit/ui.ts';
+import { useAccountSettings } from '../settings/account.ts';
 
 export interface Place {
   board: Board;
@@ -20,16 +21,16 @@ export interface Place {
   name: string;
 }
 
-const isFree = (board: Board, cell: Cell) =>
+const isFree = (board: Board, cell: Cell, showAll: boolean) =>
   cell.row < board.rows &&
   cell.col < board.cols &&
-  !isReservedCell(board, cell) &&
+  !(showAll && isReservedCell(board, cell)) &&
   !board.tiles.some((t) => t.row === cell.row && t.col === cell.col);
 
-function firstFree(board: Board): Cell | null {
+function firstFree(board: Board, showAll: boolean): Cell | null {
   for (let i = 0; i < board.rows * board.cols; i++) {
     const cell = { row: Math.floor(i / board.cols), col: i % board.cols };
-    if (isFree(board, cell)) return cell;
+    if (isFree(board, cell, showAll)) return cell;
   }
   return null;
 }
@@ -59,6 +60,7 @@ export function PlacePicker({
 }) {
   const id = useId();
   const tree = useBoardTree();
+  const showAll = useAccountSettings().data?.showAllSymbols ?? false;
   const boards = useMemo(
     () => new Map((tree.data?.boards ?? [start]).map((b) => [b.id, b])),
     [tree.data, start],
@@ -75,9 +77,9 @@ export function PlacePicker({
   const [picked, setPicked] = useState<{ boardId: string; cell: Cell } | null>(null);
   // A cell taken meanwhile (another device) falls back to the first free one.
   const chosen =
-    picked && picked.boardId === target.id && isFree(target, picked.cell)
+    picked && picked.boardId === target.id && isFree(target, picked.cell, showAll)
       ? picked.cell
-      : firstFree(target);
+      : firstFree(target, showAll);
   const locked = busy !== null;
 
   return (
@@ -118,6 +120,7 @@ export function PlacePicker({
             </p>
             <CellGrid
               board={target}
+              showAll={showAll}
               label={`Pola tablicy ${target.name}`}
               describedBy={`${id}-hint`}
             >
