@@ -16,7 +16,7 @@
     "@diffusionstudio/piper-wasm": "^1.0.0",
     "@dnd-kit/dom": "0.5.3",
     "@dnd-kit/react": "0.5.3",
-    "@tanstack/react-query": "^5.108.2",
+    "@tanstack/react-query": "^5.108.3",
     "age-encryption": "0.3.1",
     "fflate": "^0.8.3",
     "hono": "^4.13.19",
