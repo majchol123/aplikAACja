@@ -1,3 +1,4 @@
+import type { BoardChanges, Template, TemplateTile } from '@aplikaacja/shared';
 import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -99,17 +100,55 @@ const ROOT = resolve(import.meta.dirname, '../..');
 const VECTORS = resolve(ROOT, 'packages/shared/test-vectors');
 export const TINY_WEBP = Buffer.from('UklGRhwAAABXRUJQVlA4TBAAAAAvB8ABAAdQwP5H/wMR0f8A', 'base64');
 
-interface TemplateTile {
-  label: string;
-  symbol?: { ref: string };
-  board?: { tiles: TemplateTile[] };
+const communicationBoard = JSON.parse(
+  readFileSync(resolve(ROOT, 'app/e2e/fixtures/communication-board.json'), 'utf8'),
+) as Template;
+
+/** Seed a stable layout and vocabulary for tests of the editor and communication controls. */
+export async function seedCommunicationBoard(page: Page): Promise<void> {
+  const { rows, cols, tiles } = communicationBoard.board;
+  const headers = {
+    Origin: new URL(page.url()).origin,
+    'Sec-Fetch-Site': 'same-origin',
+    'X-Aplikaacja': '1',
+  };
+  const post = async (path: string, data: unknown) => {
+    const res = await page.request.post(path, { headers, data });
+    await expect(res).toBeOK();
+    return (await res.json()) as BoardChanges;
+  };
+  const [home] = (await post('/api/boards/home', { rows, cols })).boards;
+  const path = `/api/boards/${home!.id}`;
+  let rev = home!.rev;
+  for (const { row, col, label, board, kind = 'word', ...style } of tiles) {
+    const changes = board
+      ? await post(`${path}/import`, {
+          rev,
+          cell: { row, col },
+          package: {
+            v: 1,
+            name: label,
+            tile: {
+              labelPosition: style.labelPosition ?? null,
+              fontSize: style.fontSize ?? 'M',
+              colorRole: style.colorRole ?? null,
+              colorMode: style.colorMode ?? 'border',
+              symbol: style.symbol ?? null,
+            },
+            board,
+          },
+        })
+      : await post(`${path}/tiles`, { rev, row, col, label, kind, ...style });
+    rev = changes.boards.find((b) => b.id === home!.id)!.rev;
+  }
+  await page.reload();
 }
 
-/** Index items for every pictogram of the starter template and the app, so tiles get images. */
-function starterItems(): { id: number; f: string; k: string[]; r: string }[] {
-  const template = JSON.parse(readFileSync(resolve(ROOT, 'templates/starter.json'), 'utf8')) as {
-    board: { tiles: TemplateTile[] };
-  };
+/** Index items for the test board, the starter, and the app's own tiles. */
+function boardItems(): { id: number; f: string; k: string[]; r: string }[] {
+  const starter = JSON.parse(
+    readFileSync(resolve(ROOT, 'templates/starter.json'), 'utf8'),
+  ) as Template;
   const out = new Map<number, { id: number; f: string; k: string[]; r: string }>();
   const walk = (tiles: TemplateTile[]) => {
     for (const t of tiles) {
@@ -120,7 +159,8 @@ function starterItems(): { id: number; f: string; k: string[]; r: string }[] {
       if (t.board) walk(t.board.tiles);
     }
   };
-  walk(template.board.tiles);
+  walk(starter.board.tiles);
+  walk(communicationBoard.board.tiles);
   // Pictures the app draws itself: "Wszystkie symbole" and its "więcej" cell.
   for (const [id, label] of [
     [15018, 'piktogramy'],
@@ -138,11 +178,11 @@ export async function mockArasaac(page: Page, { withStarter = false } = {}) {
   };
   const known = new Set(vectors.items.map((i) => i.id));
   const index = withStarter
-    ? { ...vectors, items: [...vectors.items, ...starterItems().filter((i) => !known.has(i.id))] }
+    ? { ...vectors, items: [...vectors.items, ...boardItems().filter((i) => !known.has(i.id))] }
     : vectors;
   const forms = readFileSync(resolve(VECTORS, 'sample-forms.json'));
   const categories = readFileSync(resolve(VECTORS, 'sample-categories.json'));
-  // Real PoliMorf forms of the starter template's words (tools/build_grammar_fixture.py).
+  // Real PoliMorf forms of the board labels (tools/build_grammar_fixture.py).
   const grammar = readFileSync(resolve(VECTORS, 'grammar.json'));
   const manifest = {
     v: 1,

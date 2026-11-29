@@ -50,8 +50,8 @@ test('a typical day with the app stays within the request budget (PLAN §3.2)', 
   requests.length = 0;
   for (let round = 0; round < 3; round++) {
     await page.getByRole('button', { name: 'chcę', exact: true }).click();
-    await page.getByRole('button', { name: 'Picie, folder', exact: true }).click();
-    await page.getByRole('button', { name: 'sok', exact: true }).click();
+    await page.getByRole('button', { name: 'jedzenie i picie, folder', exact: true }).click();
+    await page.getByRole('button', { name: 'woda', exact: true }).click();
     await page.getByRole('button', { name: 'Powiedz zdanie' }).click();
     await page.getByRole('button', { name: 'Wyczyść zdanie' }).click();
   }

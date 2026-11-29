@@ -2,7 +2,7 @@
 
 uv run build_template.py --spec template/starter.toml \
     --set-dir ../workers/arasaac/dist/sym/arasaac \
-    --out ../templates/starter.json --preview /tmp/starter-preview.html
+    --out /tmp/example-board.json --preview /tmp/example-board.html
 """
 
 import argparse

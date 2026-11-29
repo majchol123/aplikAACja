@@ -60,7 +60,7 @@ async function cameraJpeg(page: Page, { noisy = false } = {}): Promise<Buffer> {
 
 async function startEditing(page: Page, name: string) {
   await freshLogin(page, name);
-  await page.getByRole('button', { name: /Tablica startowa/ }).click();
+  await page.getByRole('button', { name: /Pusta tablica/ }).click();
   await holdEditLock(page);
   await expect(page.getByRole('heading', { name: 'Tryb edycji' })).toBeVisible();
 }

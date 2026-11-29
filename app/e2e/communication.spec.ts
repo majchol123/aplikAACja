@@ -7,6 +7,7 @@ import {
   holdEditLock,
   mockArasaac,
   mockSpeech,
+  seedCommunicationBoard,
   spoken,
 } from './support.ts';
 
@@ -33,16 +34,16 @@ const tile = (page: Page, name: string) => page.getByRole('button', { name, exac
 const sentence = (page: Page) => page.getByTestId('sentence-item');
 const current = (page: Page) => page.getByTestId('current-board');
 
-async function starterBoard(page: Page, name: string): Promise<string> {
+async function fixtureBoard(page: Page, name: string): Promise<string> {
   const sub = await freshLogin(page, name);
-  await page.getByRole('button', { name: /Tablica startowa/ }).click();
+  await seedCommunicationBoard(page);
   await expect(current(page)).toHaveText('Pulpit');
   return sub;
 }
 
 test('a sentence built through a folder is spoken (PLAN F2)', async ({ page }) => {
-  await starterBoard(page, 'Zdanie');
-  // PLAN §2.7: 9 words and 8 folders, the rest left for the editor.
+  await fixtureBoard(page, 'Zdanie');
+  // The fixture has 9 words and 8 folders; the rest is left for editing.
   await expect(page.getByTestId('board-grid').getByRole('button')).toHaveCount(17);
   await expect(tile(page, 'chcę').locator('img')).toHaveAttribute(
     'src',
@@ -78,7 +79,7 @@ test('a sentence built through a folder is spoken (PLAN F2)', async ({ page }) =
 });
 
 test('sliding off a tile does not activate it', async ({ page }) => {
-  await starterBoard(page, 'Przesuniecie');
+  await fixtureBoard(page, 'Przesuniecie');
   const from = (await tile(page, 'ja').boundingBox())!;
   const to = (await tile(page, 'ty').boundingBox())!;
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
@@ -99,7 +100,7 @@ test('sliding off a tile does not activate it', async ({ page }) => {
 test('edit mode needs a 2-second hold; settings keep device and account values', async ({
   page,
 }) => {
-  await starterBoard(page, 'Ustawienia');
+  await fixtureBoard(page, 'Ustawienia');
   await page.getByRole('button', { name: /Tryb edycji/ }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Przytrzymaj 2 sekundy' })).toBeVisible();
   await expect(page.getByTestId('board-grid')).toBeVisible();
@@ -150,7 +151,7 @@ test('edit mode needs a 2-second hold; settings keep device and account values',
 test('wide tiles place their labels above or below the picture as configured', async ({ page }) => {
   test.skip(test.info().project.name !== 'desktop', 'wide desktop viewport');
   await page.setViewportSize({ width: 1920, height: 560 });
-  await starterBoard(page, 'Wyswietlanie etykiet');
+  await fixtureBoard(page, 'Wyswietlanie etykiet');
 
   const pictured = tile(page, 'chcę');
   const label = pictured.locator('.tile-label');
@@ -180,7 +181,7 @@ test('wide tiles place their labels above or below the picture as configured', a
 test('on a phone, upright and sideways, tiles keep their shape and whole-word labels', async ({
   page,
 }) => {
-  await starterBoard(page, 'Telefon');
+  await fixtureBoard(page, 'Telefon');
   for (const viewport of [
     { width: 412, height: 765 },
     { width: 842, height: 314 },
@@ -221,7 +222,7 @@ test('on a phone, upright and sideways, tiles keep their shape and whole-word la
 });
 
 test('a pinned board is where choosing a word comes back to, until unpinned', async ({ page }) => {
-  await starterBoard(page, 'Pinezka');
+  await fixtureBoard(page, 'Pinezka');
   // Nothing to pin on the home board itself.
   await expect(page.getByRole('button', { name: 'Przypnij tablicę' })).toHaveCount(0);
   await tile(page, 'Picie, folder').click();
@@ -258,7 +259,7 @@ test('a pinned board is where choosing a word comes back to, until unpinned', as
 test('the search finds own tiles by an inflected word and adds library symbols (F3)', async ({
   page,
 }) => {
-  await starterBoard(page, 'Szukanie');
+  await fixtureBoard(page, 'Szukanie');
   await page.getByRole('button', { name: 'Szukaj' }).click();
   const search = page.getByRole('dialog', { name: 'Szukaj' });
   // The library is searched first; own tiles are one tab away.
@@ -296,7 +297,7 @@ test('spoken sentences come back from the history; both follow the account (F3)'
   page,
   browser,
 }) => {
-  const sub = await starterBoard(page, 'Historia');
+  const sub = await fixtureBoard(page, 'Historia');
   await tile(page, 'chcę').click();
   await tile(page, 'pomocy').click();
   await page.getByRole('button', { name: 'Powiedz zdanie' }).click();
@@ -362,7 +363,7 @@ test('spoken sentences come back from the history; both follow the account (F3)'
 test('"Wszystkie symbole" in the first cell opens the category folders like boards (F3)', async ({
   page,
 }) => {
-  await starterBoard(page, 'Wszystkie symbole');
+  await fixtureBoard(page, 'Wszystkie symbole');
   const grid = page.getByTestId('board-grid');
   const all = tile(page, 'Wszystkie symbole, folder');
   const pin = page.getByRole('checkbox', { name: /Przypnij folder „Wszystkie symbole”/ });

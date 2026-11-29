@@ -29,8 +29,7 @@ export function Onboarding({ onSettings }: { onSettings: () => void }) {
         >
           <span className="text-xl font-bold text-brand-800">Tablica startowa</span>
           <span className="mt-1 text-slate-600">
-            Najczęstsze słowa (ja, chcę, tak, nie, proszę, pomocy…) i foldery: Osoby, Jedzenie,
-            Picie, Uczucia, Ciało, Miejsca, Zabawa, Ubrania.
+            Siatka 5 × 8 z gotowymi słowami i folderami, m.in. „osoby” oraz „jedzenie i picie”.
           </span>
         </button>
         <button

@@ -53,8 +53,8 @@ test('usage counts reach the account as numbers only; switched off, they are gon
   const sub = await freshLogin(page, 'Liczniki');
   await page.getByRole('button', { name: /Tablica startowa/ }).click();
   await tile(page, 'chcę').click();
-  await tile(page, 'Picie, folder').click();
-  await tile(page, 'sok').click();
+  await tile(page, 'jedzenie i picie, folder').click();
+  await tile(page, 'woda').click();
   await page.getByRole('button', { name: 'Powiedz zdanie' }).click();
 
   // Counted on the device, not one request per tap.

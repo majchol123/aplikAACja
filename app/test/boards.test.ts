@@ -103,26 +103,44 @@ describe('board tree', () => {
     const res = await api<BoardChanges>('POST', '/api/boards/home', { template: 'starter' });
     expect(res.status).toBe(201);
     const t = await tree(api);
-    // PLAN §2.7: home, 8 folders, 4 meal boards under Jedzenie.
-    expect(t.boards).toHaveLength(13);
+    expect(t.boards).toHaveLength(9);
     const start = find(t, t.homeId!);
-    expect(start).toMatchObject({ name: 'Pulpit', rows: 4, cols: 6, parentId: null });
-    expect(start.tiles).toHaveLength(17);
-    const food = start.tiles.find((x) => x.label === 'Jedzenie')!;
-    expect(food).toMatchObject({ kind: 'folder', symbol: { set: 'arasaac', ref: '4610' } });
-    const meals = find(t, food.targetBoardId!);
-    expect(meals).toMatchObject({ name: 'Jedzenie', parentId: start.id, rows: 4, cols: 5 });
-    expect(meals.tiles.map((x) => x.label)).toEqual([
-      'Śniadanie',
-      'Obiad',
-      'Kolacja',
-      'Przekąski i owoce',
-    ]);
-    expect(t.boards.reduce((n, b) => n + b.tiles.length, 0)).toBe(105);
+    expect(start).toMatchObject({ name: 'Pulpit', rows: 5, cols: 8, parentId: null });
+    expect(start.tiles).toHaveLength(31);
+    expect(start.tiles[0]).toMatchObject({
+      row: 0,
+      col: 0,
+      label: 'ja',
+      symbol: { set: 'arasaac', ref: '6632' },
+    });
+    const food = start.tiles.find((x) => x.label === 'jedzenie i picie')!;
+    expect(food).toMatchObject({ kind: 'folder', symbol: { set: 'arasaac', ref: '32602' } });
+    expect(find(t, food.targetBoardId!)).toMatchObject({
+      parentId: start.id,
+      rows: 7,
+      cols: 8,
+      tiles: [{ label: 'woda' }],
+    });
+    const folders = find(t, start.tiles.find((x) => x.label === 'moje foldery')!.targetBoardId!);
+    const games = find(t, folders.tiles[0]!.targetBoardId!);
+    expect(games).toMatchObject({ name: 'gry', parentId: folders.id, tiles: [] });
+    expect(t.boards.reduce((n, b) => n + b.tiles.length, 0)).toBe(33);
     expect(await integrity(user.id)).toEqual([]);
     const again = await api('POST', '/api/boards/home', { template: 'starter' });
     expect(again.body).toEqual({ error: 'already_initialized' });
     expect((await api('POST', '/api/boards/home', { template: 'nope' })).status).toBe(400);
+  });
+
+  it('keeps the first cell free when the user pins All Symbols before choosing the starter', async () => {
+    const { api, user } = await setup();
+    expect((await api('PATCH', '/api/settings', { showAllSymbols: true })).status).toBe(200);
+    expect((await api('POST', '/api/boards/home', { template: 'starter' })).status).toBe(201);
+    const t = await tree(api);
+    const start = find(t, t.homeId!);
+    expect(start.tiles).toHaveLength(31);
+    expect(start.tiles.some((tile) => tile.row === 0 && tile.col === 0)).toBe(false);
+    expect(start.tiles.find((tile) => tile.label === 'ja')).toMatchObject({ row: 1, col: 4 });
+    expect(await integrity(user.id)).toEqual([]);
   });
 
   it('builds Jedzenie → Śniadanie → chleb (PLAN F2 acceptance)', async () => {

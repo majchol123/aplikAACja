@@ -36,20 +36,16 @@ describe('templates', () => {
     const template = TemplateSchema.parse(starter);
     expect(templateProblems(template)).toEqual([]);
     const folders = template.board.tiles.filter((t) => t.kind === 'folder').map((t) => t.label);
-    // PLAN §2.7.
     expect(folders).toEqual([
-      'Osoby',
-      'Jedzenie',
-      'Picie',
-      'Uczucia',
-      'Ciało',
-      'Miejsca',
-      'Zabawa',
-      'Ubrania',
+      'osoby',
+      'czynności',
+      'miejsca',
+      'jedzenie i picie',
+      'o mnie',
+      'moje kategorie',
+      'moje foldery',
     ]);
-    expect(template.board).toMatchObject({ rows: 4, cols: 6 });
-    // The first cell is the app's "Wszystkie symbole".
-    expect(template.board.tiles.some((t) => t.row === 0 && t.col === 0)).toBe(false);
+    expect(template.board).toMatchObject({ rows: 5, cols: 8 });
   });
 
   it('reports structural problems', () => {
@@ -74,7 +70,6 @@ describe('templates', () => {
       'T › d: board iff folder',
       'T › e: cell 0,1 taken twice',
       'T › e: board iff folder',
-      'T: the first cell is kept for „Wszystkie symbole”',
     ]);
   });
 });

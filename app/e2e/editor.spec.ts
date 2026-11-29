@@ -6,6 +6,7 @@ import {
   holdEditLock,
   mockArasaac,
   mockSpeech,
+  seedCommunicationBoard,
   spoken,
 } from './support.ts';
 
@@ -38,9 +39,10 @@ async function axe(page: Page) {
   expect(result.violations).toEqual([]);
 }
 
-async function startEditing(page: Page, name: string, board: 'Tablica startowa' | 'Pusta tablica') {
+async function startEditing(page: Page, name: string, board: 'fixture' | 'empty') {
   await freshLogin(page, name);
-  await page.getByRole('button', { name: new RegExp(board) }).click();
+  if (board === 'fixture') await seedCommunicationBoard(page);
+  else await page.getByRole('button', { name: /Pusta tablica/ }).click();
   await expect(current(page)).toHaveText('Pulpit');
   await holdEditLock(page);
   await expect(page.getByRole('heading', { name: 'Tryb edycji' })).toBeVisible();
@@ -76,7 +78,7 @@ async function drag(page: Page, from: Locator, to: Locator) {
 test('Jedzenie → Śniadanie → chleb built from an empty board, then spoken (PLAN F2)', async ({
   page,
 }) => {
-  await startEditing(page, 'Edytor', 'Pusta tablica');
+  await startEditing(page, 'Edytor', 'empty');
   await axe(page);
 
   await addTile(page, 'wiersz 1, kolumna 1', 'Jedzenie', { folder: true });
@@ -119,7 +121,7 @@ test('Jedzenie → Śniadanie → chleb built from an empty board, then spoken (
 test('tiles are dragged, restyled, and the chosen variant of a word is remembered', async ({
   page,
 }) => {
-  await startEditing(page, 'Przeciaganie', 'Tablica startowa');
+  await startEditing(page, 'Przeciaganie', 'fixture');
   const grid = page.getByTestId('edit-grid');
   const labels = () => grid.locator('.tile-cell').locator('.tile-label');
 
@@ -170,7 +172,7 @@ test('tiles are dragged, restyled, and the chosen variant of a word is remembere
 });
 
 test('a symbol is picked from the category folders of the set', async ({ page }) => {
-  await startEditing(page, 'Kategorie w edytorze', 'Pusta tablica');
+  await startEditing(page, 'Kategorie w edytorze', 'empty');
   await page.getByRole('button', { name: 'Dodaj kafelek: wiersz 1, kolumna 2' }).click();
   const form = dialog(page);
   await form.getByText('Kategorie', { exact: true }).click();
@@ -188,7 +190,7 @@ test('a symbol is picked from the category folders of the set', async ({ page })
 });
 
 test('PIN, grid size, moving between boards and deleting', async ({ page }) => {
-  await startEditing(page, 'Pin', 'Tablica startowa');
+  await startEditing(page, 'Pin', 'fixture');
 
   // PIN of this device.
   await page.getByRole('button', { name: 'Ustawienia' }).click();
@@ -243,7 +245,7 @@ test('PIN, grid size, moving between boards and deleting', async ({ page }) => {
 });
 
 test('the editor finds a tile anywhere in the tree and opens its board (F3)', async ({ page }) => {
-  await startEditing(page, 'Szukanie w edytorze', 'Tablica startowa');
+  await startEditing(page, 'Szukanie w edytorze', 'fixture');
   await page.getByRole('button', { name: 'Szukaj kafelka' }).click();
   const search = page.getByRole('dialog', { name: 'Szukaj' });
   await expect(search.getByRole('tab')).toHaveCount(0);
@@ -256,7 +258,7 @@ test('the editor finds a tile anywhere in the tree and opens its board (F3)', as
 test('a hidden tile keeps its cell: out of communication mode and its search, dimmed here', async ({
   page,
 }) => {
-  await startEditing(page, 'Ukryty kafelek', 'Tablica startowa');
+  await startEditing(page, 'Ukryty kafelek', 'fixture');
   await page.getByRole('button', { name: 'Gotowe' }).click();
   const grid = page.getByTestId('board-grid');
   const neighbour = grid.getByRole('button', { name: 'Picie, folder', exact: true });
@@ -304,7 +306,7 @@ test('a hidden tile keeps its cell: out of communication mode and its search, di
 });
 
 test('a tile says its own words; the sentence bar keeps its label', async ({ page }) => {
-  await startEditing(page, 'Co powiedziec', 'Pusta tablica');
+  await startEditing(page, 'Co powiedziec', 'empty');
   await page.getByRole('button', { name: 'Dodaj kafelek: wiersz 1, kolumna 2' }).click();
   const form = dialog(page);
   await form.getByLabel('Etykieta').fill('pić');
@@ -329,7 +331,7 @@ test('a tile says its own words; the sentence bar keeps its label', async ({ pag
 test('a label typed as a search takes the word of the symbol picked; new boards get their grid', async ({
   page,
 }) => {
-  await startEditing(page, 'Nowe tablice', 'Pusta tablica');
+  await startEditing(page, 'Nowe tablice', 'empty');
 
   await page.getByRole('button', { name: 'Dodaj kafelek: wiersz 1, kolumna 2' }).click();
   const form = dialog(page);
@@ -385,7 +387,7 @@ test('a label typed as a search takes the word of the symbol picked; new boards 
 test('a notable privacy-policy change is announced once, where the account is looked after', async ({
   page,
 }) => {
-  await startEditing(page, 'Polityka', 'Pusta tablica');
+  await startEditing(page, 'Polityka', 'empty');
   const notice = page.getByRole('region', { name: 'Zmiana polityki prywatności' });
   // A new account starts under the current policy.
   await expect(notice).toHaveCount(0);

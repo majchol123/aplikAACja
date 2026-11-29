@@ -37,12 +37,14 @@ Zestawy symboli lokalnie (opcjonalnie; bez nich biblioteka jest pusta, a E2E pod
 cd tools
 uv run build_arasaac.py --out ../workers/arasaac/dist        # ~12,7 tys. symboli, ~185 MB
 uv run build_lexicon.py --set-dir ../workers/arasaac/dist/sym/arasaac   # forms + grammar; --report
-# Grammar test vector (starter words + grammar/fixture-words.txt) from the real PoliMorf
+# Grammar test vector (board labels + grammar/fixture-words.txt) from the real PoliMorf
 uv run build_grammar_fixture.py
-# Starter board: spec tools/template/starter.toml → templates/starter.json + HTML preview
+# Example board from a TOML spec, with an HTML preview
 uv run build_template.py --spec template/starter.toml --set-dir ../workers/arasaac/dist/sym/arasaac \
-  --out ../templates/starter.json --preview /tmp/starter-preview.html
+  --out /tmp/example-board.json --preview /tmp/example-board.html
 ```
+
+Szablon dla nowych kont to `templates/starter.json`, przygotowany z eksportu Open Board (.obz). Zawiera układ tablic i identyfikatory symboli ARASAAC; przykład TOML powyżej służy do budowania tablic od podstaw.
 
 Mirror w środowiskach serwuje osobny Worker na ścieżce `/sym/arasaac/*` (Route ma pierwszeństwo przed Custom Domain aplikacji). Dodatkowy zestaw działa lokalnie, gdy obok `vite dev` działa `pnpm --filter @aplikaacja/extra dev` z assetami w `workers/extra/dist/`; bez niego brama odpowiada `503`.
 

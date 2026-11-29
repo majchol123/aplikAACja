@@ -6,13 +6,14 @@ import {
   holdEditLock,
   mockArasaac,
   mockSpeech,
+  seedCommunicationBoard,
   spoken,
 } from './support.ts';
 
 failOnConsoleErrors();
 
 test.beforeEach(async ({ page }) => {
-  // The mirror's grammar file is the real PoliMorf for the starter template's words.
+  // The mirror's grammar file includes real PoliMorf entries for the test board.
   await mockArasaac(page, { withStarter: true });
   await mockSpeech(page);
   await page.addInitScript(() => {
@@ -33,9 +34,9 @@ const tile = (page: Page, name: string) =>
 const sentence = (page: Page) => page.getByTestId('sentence-item');
 const lastSpoken = async (page: Page) => (await spoken(page)).at(-1)?.text;
 
-async function starterBoard(page: Page, name: string): Promise<void> {
+async function fixtureBoard(page: Page, name: string): Promise<void> {
   await freshLogin(page, name);
-  await page.getByRole('button', { name: /Tablica startowa/ }).click();
+  await seedCommunicationBoard(page);
   await expect(page.getByTestId('current-board')).toHaveText('Pulpit');
 }
 
@@ -45,7 +46,7 @@ async function word(page: Page, folder: string, label: string): Promise<void> {
 }
 
 test('the verb agrees with the subject, "ja" by default (F8)', async ({ page }) => {
-  await starterBoard(page, 'Odmiana');
+  await fixtureBoard(page, 'Odmiana');
   await word(page, 'Zabawa', 'rysować');
   await expect(sentence(page)).toHaveText(['rysuję']);
   expect(await lastSpoken(page)).toBe('rysuję');
@@ -85,7 +86,7 @@ test('the verb agrees with the subject, "ja" by default (F8)', async ({ page }) 
 test('a word held in the bar offers its forms; the one picked is said and stays', async ({
   page,
 }) => {
-  await starterBoard(page, 'Formy');
+  await fixtureBoard(page, 'Formy');
   await tile(page, 'chcę').click();
   const said = (await spoken(page)).length;
 
@@ -141,7 +142,7 @@ test('how the user speaks of themselves is asked at the first run (F8)', async (
   await expect(page.getByRole('radio', { name: /Jak dziewczynka lub kobieta/ })).toBeEnabled();
   const axe = await new AxeBuilder({ page }).analyze();
   expect(axe.violations).toEqual([]);
-  await page.getByRole('button', { name: /Tablica startowa/ }).click();
+  await seedCommunicationBoard(page);
   await expect(page.getByTestId('current-board')).toHaveText('Pulpit');
 
   await word(page, 'Uczucia', 'zmęczony');
@@ -165,7 +166,7 @@ test('nouns take their cases by default; a word a later one changes flashes (F8 
   page,
 }) => {
   // "Pełna" is the default level.
-  await starterBoard(page, 'Przypadki');
+  await fixtureBoard(page, 'Przypadki');
 
   // "chcieć" takes the genitive: the correct form, not the colloquial "chcę wodę".
   await tile(page, 'chcę').click();
@@ -196,7 +197,7 @@ test('nouns take their cases by default; a word a later one changes flashes (F8 
 test('an own word inflects like another one; the editor shows its forms (F8 G3)', async ({
   page,
 }) => {
-  await starterBoard(page, 'Własne słowo');
+  await fixtureBoard(page, 'Własne słowo');
   await holdEditLock(page);
   await page.getByRole('button', { name: 'Otwórz folder Zabawa' }).click();
   await page
@@ -244,7 +245,7 @@ test('an own word inflects like another one; the editor shows its forms (F8 G3)'
 });
 
 test('tiles may show the form their word takes in the sentence (F8 G4)', async ({ page }) => {
-  await starterBoard(page, 'Podglad');
+  await fixtureBoard(page, 'Podglad');
   // Off by default: labels stay as they are.
   await tile(page, 'ty').click();
   await expect(tile(page, 'chcę')).toBeVisible();

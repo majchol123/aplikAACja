@@ -1,6 +1,6 @@
-# Starter board for new accounts (PLAN §2.7). Build: see tools/build_template.py.
+# Example board spec. Build: see tools/build_template.py.
 # Token: label[|lookup][#arasaac-id][@fitzgerald-role]; "-" = empty cell for the parent.
-# The first cell of the home board is kept for the app's folder "Wszystkie symbole".
+# The first cell is left free for the optional "Wszystkie symbole" pin.
 name = "Pulpit"
 rows = 4
 cols = 6

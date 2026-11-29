@@ -433,12 +433,31 @@ export class BoardStore {
       if (this.meta().boards > 0) throw new Abort('already_initialized');
       if ('template' in input) {
         const template = loadTemplate(input.template);
-        const home = this.insertBoard(changes, now, HOME_NAME, null, template.board);
-        this.seed(changes, now, home, template.board);
+        const board = this.allSymbolsPinned()
+          ? this.makeRoomForPin(template.board)
+          : template.board;
+        const home = this.insertBoard(changes, now, HOME_NAME, null, board);
+        this.seed(changes, now, home, board);
       } else {
         this.insertBoard(changes, now, HOME_NAME, null, input);
       }
     });
+  }
+
+  /** A pin can already be enabled from the settings on the onboarding screen. */
+  private makeRoomForPin(board: TemplateBoard): TemplateBoard {
+    const firstTile = board.tiles.find((tile) => isReservedCell({ parentId: null }, tile));
+    if (!firstTile) return board;
+    const taken = new Set(board.tiles.map(({ row, col }) => row * board.cols + col));
+    for (let cell = 1; cell < board.rows * board.cols; cell++) {
+      if (taken.has(cell)) continue;
+      const empty = { row: Math.floor(cell / board.cols), col: cell % board.cols };
+      return {
+        ...board,
+        tiles: board.tiles.map((tile) => (tile === firstTile ? { ...tile, ...empty } : tile)),
+      };
+    }
+    throw new Abort('board_full');
   }
 
   /** Template contents, already checked by templateProblems (bounds, cells, depth, size). */

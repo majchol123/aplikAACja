@@ -49,7 +49,7 @@ export function freeFolderName(name: string, taken: ReadonlySet<string>): string
 }
 
 /**
- * The first cell of the home board belongs to the folder "Wszystkie symbole" (every symbol
+ * When pinned, the first cell of the home board belongs to the folder "Wszystkie symbole" (every symbol
  * of the active sets by category, drawn by the app, not stored): no tile may take it.
  */
 export const RESERVED_HOME_CELL = { row: 0, col: 0 } as const;
@@ -447,10 +447,6 @@ export function templateProblems(template: Template): string[] {
   const { problems, boards, tiles } = treeShape(template.board, template.name, {
     allowOwn: false,
   });
-  // A template becomes a home board.
-  if (template.board.tiles.some((t) => isReservedCell({ parentId: null }, t))) {
-    problems.push(`${template.name}: the first cell is kept for „Wszystkie symbole”`);
-  }
   if (boards > BOARD_LIMITS.maxBoards || tiles > BOARD_LIMITS.maxTiles) {
     problems.push(`too big: ${boards} boards, ${tiles} tiles`);
   }
